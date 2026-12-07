@@ -32,6 +32,7 @@ class SpotifyController: MediaControllerProtocol {
     private var workspaceObservers: [NSObjectProtocol] = []
     private var notificationTask: Task<Void, Never>?
     private var playbackCommandRevision = 0
+    private var playbackReadRevision = 0
     private var playbackCommandPending = false
     private var confirmedPlaying = false
     
@@ -111,6 +112,8 @@ class SpotifyController: MediaControllerProtocol {
     func updatePlaybackInfo() async {
         guard !playbackCommandPending else { return }
         let revision = playbackCommandRevision
+        playbackReadRevision += 1
+        let readRevision = playbackReadRevision
         guard isActive() else {
             artworkFetchTask?.cancel()
             lastArtworkURL = nil
@@ -119,6 +122,7 @@ class SpotifyController: MediaControllerProtocol {
         }
         guard let descriptor = try? await fetchPlaybackInfoAsync() else { return }
         guard !playbackCommandPending, playbackCommandRevision == revision,
+              playbackReadRevision == readRevision,
               descriptor.numberOfItems >= 11 else { return }
         
         let trackURI = SpotifyPlaybackRequest.trackURI(from: descriptor.atIndex(11)?.stringValue)
@@ -257,20 +261,24 @@ class SpotifyController: MediaControllerProtocol {
     private func fetchPlaybackInfoAsync() async throws -> NSAppleEventDescriptor? {
         let script = """
         tell application "Spotify"
-            set isRunning to true
             try
-                set playerState to player state is playing
-                set currentTrackName to name of current track
-                set currentTrackArtist to artist of current track
-                set currentTrackAlbum to album of current track
-                set trackPosition to player position
-                set trackDuration to duration of current track
-                set shuffleState to shuffling
-                set repeatState to repeating
-                set currentVolume to sound volume
-                set artworkURL to artwork url of current track
-                set trackURI to id of current track
-                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatState, currentVolume, artworkURL, trackURI}
+                repeat 3 times
+                    set trackURI to id of current track
+                    set playerState to player state is playing
+                    set currentTrackName to name of current track
+                    set currentTrackArtist to artist of current track
+                    set currentTrackAlbum to album of current track
+                    set trackPosition to player position
+                    set trackDuration to duration of current track
+                    set shuffleState to shuffling
+                    set repeatState to repeating
+                    set currentVolume to sound volume
+                    set artworkURL to artwork url of current track
+                    if trackURI is equal to (id of current track) then
+                        return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatState, currentVolume, artworkURL, trackURI}
+                    end if
+                end repeat
+                return {}
             on error
                 return {false, "Unknown", "Unknown", "Unknown", 0, 0, false, false, 50, "", ""}
             end try

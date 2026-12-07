@@ -90,6 +90,21 @@ struct BoringHeader: View {
                             )
                         }
                     }
+
+                    Button {
+                        NSApplication.shared.terminate(nil)
+                    } label: {
+                        Text("Quit")
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minWidth: 36, minHeight: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("Quit Notch Apple")
+                    .help("Quit Notch Apple")
                 }
             }
             .font(.system(.headline, design: .rounded))
