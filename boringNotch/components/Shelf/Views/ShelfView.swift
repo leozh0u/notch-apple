@@ -30,21 +30,11 @@ struct ShelfView: View {
             updateQuickLookSelection()
         }
         .quickLookPresenter(using: quickLookService)
-        .alert("Couldn't add to Shelf", isPresented: Binding(
-            get: { tvm.importError != nil },
-            set: { if !$0 { tvm.importError = nil } }
-        )) {
-            Button("Add files…") { tvm.chooseFiles() }
-            Button("OK", role: .cancel) { tvm.importError = nil }
-        } message: {
-            Text(tvm.importError ?? "")
-        }
     }
     
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
         guard !selection.isDragging else { return false }
-        vm.dropEvent = true
-        ShelfStateViewModel.shared.load(providers)
+        vm.addToShelf(providers)
         return true
     }
     
@@ -79,7 +69,7 @@ struct ShelfView: View {
                 VStack(spacing: 8) {
                     content
                     HStack {
-                        Button("Add files…") { tvm.chooseFiles() }
+                        Button("Add files…", action: vm.chooseFilesForShelf)
                             .help("Choose files or folders to add to Shelf")
                         Spacer(minLength: 8)
                         if tvm.isLoading {

@@ -247,7 +247,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         detector.onDragEntersNotchRegion = { [weak self] in
             Task { @MainActor in
-                self?.handleDragEntersNotchRegion(onScreen: screen)
+                guard Defaults[.boringShelf] else { return }
+                self?.dragViewModel(onScreen: screen)?.showShelfForDrag()
+            }
+        }
+        detector.onDragEnded = { [weak self] in
+            Task { @MainActor in
+                self?.dragViewModel(onScreen: screen)?.endShelfPreviewSoon()
             }
         }
         
@@ -255,16 +261,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         detector.startMonitoring()
     }
 
-    private func handleDragEntersNotchRegion(onScreen screen: NSScreen) {
-        guard Defaults[.boringShelf], let uuid = screen.displayUUID else { return }
-        
-        if Defaults[.showOnAllDisplays], let viewModel = viewModels[uuid] {
-            viewModel.open()
-            coordinator.currentView = .shelf
-        } else if !Defaults[.showOnAllDisplays], let windowScreen = window?.screen, screen == windowScreen {
-            vm.open()
-            coordinator.currentView = .shelf
+    private func dragViewModel(onScreen screen: NSScreen) -> BoringViewModel? {
+        if Defaults[.showOnAllDisplays] {
+            guard let uuid = screen.displayUUID else { return nil }
+            return viewModels[uuid]
         }
+        return screen == window?.screen ? vm : nil
     }
 
     private func createBoringNotchWindow(for screen: NSScreen, with viewModel: BoringViewModel) -> NSWindow {

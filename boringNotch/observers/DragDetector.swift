@@ -17,6 +17,7 @@ final class DragDetector {
 
     var onDragEntersNotchRegion: VoidCallback?
     var onDragExitsNotchRegion: VoidCallback?
+    var onDragEnded: VoidCallback?
     var onDragMove: PositionCallback?
 
 
@@ -102,6 +103,7 @@ final class DragDetector {
             guard let self = self else { return }
             guard self.isDragging else { return }
             
+            if self.isContentDragging { self.onDragEnded?() }
             self.isDragging = false
             self.isContentDragging = false
             self.hasEnteredNotchRegion = false

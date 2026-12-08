@@ -21,9 +21,9 @@ struct ContentView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
+    @ObservedObject private var shelf = ShelfStateViewModel.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
-    @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
 
@@ -145,6 +145,7 @@ struct ContentView: View {
                             }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
+                        vm.endShelfPreviewSoon()
                         if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive && !vm.isFocusEditorPresented {
                             hoverTask?.cancel()
                             hoverTask = Task {
@@ -221,30 +222,20 @@ struct ContentView: View {
         }
         .preferredColorScheme(.dark)
         .environmentObject(vm)
+        .alert("Couldn't add to Shelf", isPresented: Binding(
+            get: { shelf.importError != nil },
+            set: { if !$0 { shelf.importError = nil } }
+        )) {
+            Button("Add files…", action: vm.chooseFilesForShelf)
+            Button("OK", role: .cancel) { shelf.importError = nil }
+        } message: {
+            Text(shelf.importError ?? "")
+        }
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
-            anyDropDebounceTask?.cancel()
-
-            if isTargeted {
-                if vm.notchState == .closed {
-                    coordinator.currentView = .shelf
-                    doOpen()
-                }
-                return
-            }
-
-            anyDropDebounceTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled else { return }
-
-                if vm.dropEvent {
-                    vm.dropEvent = false
-                    return
-                }
-
-                vm.dropEvent = false
-                if !SharingStateManager.shared.preventNotchClose {
-                    vm.close()
-                }
+            if isTargeted && vm.notchState == .closed && Defaults[.boringShelf] {
+                vm.showShelfForDrag()
+            } else if !isTargeted {
+                vm.endShelfPreviewSoon()
             }
         }
     }
@@ -350,7 +341,7 @@ struct ContentView: View {
               .zIndex(2)
             if vm.notchState == .open {
                 VStack {
-                    switch coordinator.currentView {
+                    switch vm.displayedView {
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
@@ -367,7 +358,10 @@ struct ContentView: View {
                 .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
             }
         }
-        .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], delegate: GeneralDropTargetDelegate(isTargeted: $vm.generalDropTargeting))
+        .conditionalModifier(Defaults[.boringShelf]) { view in
+            view.onDrop(of: [.fileURL, .image, .url, .utf8PlainText, .plainText, .data],
+                        delegate: GeneralDropTargetDelegate(vm: vm))
+        }
     }
 
     @ViewBuilder
@@ -498,11 +492,11 @@ struct ContentView: View {
             Color.clear
                 .frame(width: computedChinWidth, height: max(10, vm.effectiveClosedNotchHeight))
                 .contentShape(Rectangle())
-        .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
-            vm.dropEvent = true
-            ShelfStateViewModel.shared.load(providers)
-            return true
-        }
+                .onDrop(of: [.fileURL, .image, .url, .utf8PlainText, .plainText, .data],
+                        isTargeted: $vm.dragDetectorTargeting) { providers in
+                    vm.addToShelf(providers)
+                    return true
+                }
         } else {
             EmptyView()
         }
@@ -638,14 +632,14 @@ struct FullScreenDropDelegate: DropDelegate {
 }
 
 struct GeneralDropTargetDelegate: DropDelegate {
-    @Binding var isTargeted: Bool
+    let vm: BoringViewModel
 
     func dropEntered(info: DropInfo) {
-        isTargeted = true
+        vm.generalDropTargeting = true
     }
 
     func dropExited(info: DropInfo) {
-        isTargeted = false
+        vm.generalDropTargeting = false
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
@@ -653,11 +647,11 @@ struct GeneralDropTargetDelegate: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        isTargeted = false
+        vm.generalDropTargeting = false
         guard !ShelfSelectionModel.shared.isDragging else { return false }
-        let providers = info.itemProviders(for: [.fileURL, .url, .utf8PlainText, .plainText, .data])
+        let providers = info.itemProviders(for: [.fileURL, .image, .url, .utf8PlainText, .plainText, .data])
         guard !providers.isEmpty else { return false }
-        ShelfStateViewModel.shared.load(providers)
+        vm.addToShelf(providers)
         return true
     }
 }

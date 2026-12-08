@@ -28,8 +28,12 @@ struct FileShareView: View {
             .background(NSViewHost(view: $hostView))
             .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data, .image], isTargeted: $vm.dropZoneTargeting) { providers in
                 interactionNonce = .init()
-                vm.dropEvent = true
-                Task { await handleDrop(providers) }
+                let sharing = SharingStateManager.shared
+                sharing.beginInteraction()
+                Task {
+                    defer { sharing.endInteraction() }
+                    await handleDrop(providers)
+                }
                 return true
             }
             .onTapGesture {

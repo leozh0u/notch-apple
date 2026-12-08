@@ -103,10 +103,15 @@ struct ShelfDropChecks {
         try png.write(to: photo)
         try jpeg.write(to: secondPhoto)
         let state = ShelfStateViewModel.shared
+        var importCompletions = 0
         state.load([NSItemProvider(item: photo as NSURL, typeIdentifier: UTType.fileURL.identifier),
                     NSItemProvider(item: secondPhoto as NSURL, typeIdentifier: UTType.fileURL.identifier)],
-                   pasteboard: pasteboard)
+                   pasteboard: pasteboard) {
+            precondition(state.items.count == 2 && state.copiedPhotoCount == 2)
+            importCompletions += 1
+        }
         for _ in 0..<200 where state.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(importCompletions == 1, "Notify the tab only after import and photo copying complete")
         precondition(!state.isLoading && state.items.count == 2 && state.copiedPhotoCount == 2)
         precondition(pasteboard.pasteboardItems?.count == 2)
         precondition(pasteboard.pasteboardItems?[0].data(forType: .png) == png, "Preserve original PNG bytes")
@@ -167,11 +172,18 @@ struct ShelfDropChecks {
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { completion(png, nil) }
             return nil
         }
-        state.load([lateProvider], pasteboard: pasteboard)
+        state.load([lateProvider], pasteboard: pasteboard) {
+            preconditionFailure("A cleared import must not trigger tab navigation")
+        }
         state.clear()
         try await Task.sleep(for: .milliseconds(400))
         precondition(state.isEmpty && !state.isLoading && state.copiedPhotoCount == 0,
                      "Clear All must also discard pending imports")
+        state.load([NSItemProvider()], pasteboard: pasteboard) {
+            preconditionFailure("An unsuccessful import must not trigger tab navigation")
+        }
+        for _ in 0..<200 where state.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(state.isEmpty && !state.isLoading && state.importError != nil)
         print("Shelf checks passed: imports, owned cleanup, original preservation, PNG/JPEG image clipboard, retained photos, Clear All, pending import cancellation, and document clipboard preservation.")
     }
 }

@@ -97,7 +97,7 @@ final class ShelfStateViewModel: ObservableObject {
     }
 
 
-    func load(_ providers: [NSItemProvider], pasteboard: NSPasteboard = .general) {
+    func load(_ providers: [NSItemProvider], pasteboard: NSPasteboard = .general, onImport: (() -> Void)? = nil) {
         guard !providers.isEmpty else { return }
         importError = nil
         copiedPhotoCount = 0
@@ -127,10 +127,11 @@ final class ShelfStateViewModel: ObservableObject {
             }
             self.activeImports -= 1
             self.isLoading = self.activeImports > 0
+            if !dropped.items.isEmpty { onImport?() }
         }
     }
 
-    func chooseFiles() {
+    func chooseFiles(onImport: (() -> Void)? = nil) {
         SharingStateManager.shared.beginInteraction()
         defer { SharingStateManager.shared.endInteraction() }
         let panel = NSOpenPanel()
@@ -140,7 +141,8 @@ final class ShelfStateViewModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         if panel.runModal() == .OK {
-            load(panel.urls.map { NSItemProvider(item: $0 as NSURL, typeIdentifier: UTType.fileURL.identifier) })
+            let providers = panel.urls.map { NSItemProvider(item: $0 as NSURL, typeIdentifier: UTType.fileURL.identifier) }
+            load(providers, onImport: onImport)
         }
     }
 

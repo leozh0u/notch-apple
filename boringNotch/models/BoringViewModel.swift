@@ -22,8 +22,15 @@ class BoringViewModel: NSObject, ObservableObject {
     @Published var dragDetectorTargeting: Bool = false
     @Published var generalDropTargeting: Bool = false
     @Published var dropZoneTargeting: Bool = false
-    @Published var dropEvent: Bool = false
     @Published var anyDropZoneTargeting: Bool = false
+    @Published private(set) var isShowingShelfForDrag = false
+    private var shelfPreviewEndTask: Task<Void, Never>?
+    @Default(.boringShelf) private var shelfEnabled
+
+    var displayedView: NotchViews {
+        guard shelfEnabled else { return .home }
+        return isShowingShelfForDrag ? .shelf : coordinator.currentView
+    }
     var cancellables: Set<AnyCancellable> = []
     
     @Published var hideOnClosed: Bool = true
@@ -200,8 +207,46 @@ class BoringViewModel: NSObject, ObservableObject {
         MusicManager.shared.forceUpdate()
     }
 
+    func showShelfForDrag() {
+        shelfPreviewEndTask?.cancel()
+        isShowingShelfForDrag = true
+        if notchState == .closed { open() }
+    }
+
+    func endShelfPreviewSoon() {
+        guard isShowingShelfForDrag else { return }
+        shelfPreviewEndTask?.cancel()
+        shelfPreviewEndTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !Task.isCancelled, !self.anyDropZoneTargeting,
+                  !SharingStateManager.shared.preventNotchClose else { return }
+            self.endShelfPreview()
+            if !self.isMouseHovering() { self.close() }
+        }
+    }
+
+    func endShelfPreview() {
+        shelfPreviewEndTask?.cancel()
+        isShowingShelfForDrag = false
+    }
+
+    func addToShelf(_ providers: [NSItemProvider]) {
+        ShelfStateViewModel.shared.load(providers, onImport: returnHomeAfterImport)
+    }
+
+    func chooseFilesForShelf() {
+        ShelfStateViewModel.shared.chooseFiles(onImport: returnHomeAfterImport)
+    }
+
+    private func returnHomeAfterImport() {
+        coordinator.currentView = .home
+        isSpotifySearchFocused = false
+        isSpotifyBrowserPresented = false
+    }
+
     func close() {
-        guard !coordinator.isIslandPinned, !isFocusEditorPresented, !isSpotifySearchFocused else { return }
+        guard !coordinator.isIslandPinned, !isFocusEditorPresented, !isSpotifySearchFocused,
+              !anyDropZoneTargeting else { return }
         // Do not close while a share picker or sharing service is active
         if SharingStateManager.shared.preventNotchClose {
             return
@@ -214,13 +259,7 @@ class BoringViewModel: NSObject, ObservableObject {
         self.coordinator.sneakPeek.show = false
         self.edgeAutoOpenActive = false
 
-        // Set the current view to shelf if it contains files and the user enables openShelfByDefault
-        // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
-    if !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault] {
-            coordinator.currentView = .shelf
-        } else if !coordinator.openLastTabByDefault {
-            coordinator.currentView = .home
-        }
+        endShelfPreview()
     }
 
     func closeHello() {
