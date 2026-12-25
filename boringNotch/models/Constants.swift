@@ -100,9 +100,13 @@ extension Defaults.Keys {
     static let gentleMotion = Key<Bool>("gentleMotion", default: true)
     static let showFocusControls = Key<Bool>("showFocusControls", default: true)
 
-    // MARK: Agents
+    // MARK: Agents and recents
     static let agentPanel = Key<Bool>("agentPanel", default: true)
     static let agentCue = Key<Bool>("agentCue", default: true)
+    /// Off until the user turns it on, because it reads everything they copy.
+    static let clipboardHistory = Key<Bool>("clipboardHistory", default: false)
+    static let recentsPanel = Key<Bool>("recentsPanel", default: true)
+    static let reopenApps = Key<Bool>("reopenApps", default: true)
 
     // MARK: Appearance
     static let showEmojis = Key<Bool>("showEmojis", default: false)

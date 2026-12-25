@@ -12,6 +12,11 @@
 		A01225202600000000000007 /* AgentMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000006 /* AgentMonitor.swift */; };
 		A01225202600000000000009 /* AgentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000008 /* AgentsView.swift */; };
 		A01225202600000000000011 /* AgentSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000010 /* AgentSettings.swift */; };
+		A01225202600000000000014 /* ClipboardHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000013 /* ClipboardHistory.swift */; };
+		A01225202600000000000016 /* QuitApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000015 /* QuitApps.swift */; };
+		A01225202600000000000018 /* RecentsMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000017 /* RecentsMonitor.swift */; };
+		A01225202600000000000020 /* RecentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000019 /* RecentsView.swift */; };
+		A01225202600000000000022 /* RecentsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000021 /* RecentsSettings.swift */; };
 		A01225202600000000000024 /* agent-hook in Resources */ = {isa = PBXBuildFile; fileRef = A01225202600000000000023 /* agent-hook */; };
 		A01015202600000000000018 /* SpotifyPlaybackRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01015202600000000000017 /* SpotifyPlaybackRequest.swift */; };
 		A01015202600000000000016 /* SpotifyBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01015202600000000000015 /* SpotifyBrowserView.swift */; };
@@ -200,6 +205,11 @@
 		A01225202600000000000006 /* AgentMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentMonitor.swift; sourceTree = "<group>"; };
 		A01225202600000000000008 /* AgentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsView.swift; sourceTree = "<group>"; };
 		A01225202600000000000010 /* AgentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettings.swift; sourceTree = "<group>"; };
+		A01225202600000000000013 /* ClipboardHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHistory.swift; sourceTree = "<group>"; };
+		A01225202600000000000015 /* QuitApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuitApps.swift; sourceTree = "<group>"; };
+		A01225202600000000000017 /* RecentsMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentsMonitor.swift; sourceTree = "<group>"; };
+		A01225202600000000000019 /* RecentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentsView.swift; sourceTree = "<group>"; };
+		A01225202600000000000021 /* RecentsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentsSettings.swift; sourceTree = "<group>"; };
 		A01225202600000000000023 /* agent-hook */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "agent-hook"; sourceTree = "<group>"; };
 		A01015202600000000000017 /* SpotifyPlaybackRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../models/SpotifyPlaybackRequest.swift"; sourceTree = "<group>"; };
 		A01015202600000000000015 /* SpotifyBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotifyBrowserView.swift"; sourceTree = "<group>"; };
@@ -397,6 +407,18 @@
 			path = Agents;
 			sourceTree = "<group>";
 		};
+		A01225202600000000000012 /* Recents */ = {
+			isa = PBXGroup;
+			children = (
+				A01225202600000000000013 /* ClipboardHistory.swift */,
+				A01225202600000000000015 /* QuitApps.swift */,
+				A01225202600000000000017 /* RecentsMonitor.swift */,
+				A01225202600000000000019 /* RecentsView.swift */,
+				A01225202600000000000021 /* RecentsSettings.swift */,
+			);
+			path = Recents;
+			sourceTree = "<group>";
+		};
 		1113ABB82E80E27000EC13B2 /* Models */ = {
 			isa = PBXGroup;
 			children = (
@@ -527,6 +549,7 @@
 			isa = PBXGroup;
 			children = (
 				A01225202600000000000001 /* Agents */,
+				A01225202600000000000012 /* Recents */,
 				B141C23B2CA5F50900AC8CC8 /* Onboarding */,
 				B1C448992C97375A001F0858 /* Tips */,
 				14C08BB72C8DE49E000F8AA0 /* Calendar */,
@@ -1018,6 +1041,11 @@
 				A01225202600000000000007 /* AgentMonitor.swift in Sources */,
 				A01225202600000000000009 /* AgentsView.swift in Sources */,
 				A01225202600000000000011 /* AgentSettings.swift in Sources */,
+				A01225202600000000000014 /* ClipboardHistory.swift in Sources */,
+				A01225202600000000000016 /* QuitApps.swift in Sources */,
+				A01225202600000000000018 /* RecentsMonitor.swift in Sources */,
+				A01225202600000000000020 /* RecentsView.swift in Sources */,
+				A01225202600000000000022 /* RecentsSettings.swift in Sources */,
 				A01015202600000000000008 /* FocusDurationDial.swift in Sources */,
 				A01015202600000000000018 /* SpotifyPlaybackRequest.swift in Sources */,
 				A01015202600000000000016 /* SpotifyBrowserView.swift in Sources */,

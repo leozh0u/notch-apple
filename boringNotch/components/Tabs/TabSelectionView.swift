@@ -18,7 +18,8 @@ struct TabModel: Identifiable {
 let tabs = [
     TabModel(label: "Home", icon: "house.fill", view: .home),
     TabModel(label: "Shelf", icon: "tray.fill", view: .shelf),
-    TabModel(label: "Agents", icon: "sparkles", view: .agents)
+    TabModel(label: "Agents", icon: "sparkles", view: .agents),
+    TabModel(label: "Recents", icon: "clock.arrow.circlepath", view: .recents)
 ]
 
 struct TabSelectionView: View {
@@ -27,6 +28,7 @@ struct TabSelectionView: View {
     @ObservedObject private var agents = AgentMonitor.shared
     @Default(.boringShelf) private var shelf
     @Default(.agentPanel) private var agentPanel
+    @Default(.recentsPanel) private var recentsPanel
     @Namespace var animation
     var body: some View {
         HStack(spacing: 0) {

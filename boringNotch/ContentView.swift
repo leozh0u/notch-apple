@@ -40,6 +40,7 @@ struct ContentView: View {
     // Read through vm.displayedView; observed here so switching a tab off redraws the open notch.
     @Default(.boringShelf) private var shelfEnabled
     @Default(.agentPanel) private var agentPanel
+    @Default(.recentsPanel) private var recentsPanel
 
     private var waitingAgents: Int { agentCue ? agents.list.waiting.count : 0 }
 
@@ -356,6 +357,8 @@ struct ContentView: View {
                         ShelfView()
                     case .agents:
                         AgentsView()
+                    case .recents:
+                        RecentsView()
                     }
                 }
                 .transition(
