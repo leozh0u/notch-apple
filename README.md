@@ -2,7 +2,7 @@
 
 # Notch Apple
 
-A music-first island for the Mac notch, with an enchanted golden apple theme. Based on [Boring Notch](https://github.com/TheBoredTeam/boring.notch).
+A music-first island for the Mac notch, with coding-agent status, clipboard history and a file shelf. Based on [Boring Notch](https://github.com/TheBoredTeam/boring.notch).
 
 [**Download for Apple Silicon**](https://github.com/leozh0u/notch-apple/releases/latest/download/Notch-Apple-arm64.dmg) · [Download for Intel](https://github.com/leozh0u/notch-apple/releases/latest/download/Notch-Apple-x86_64.dmg) · [All releases and source](https://github.com/leozh0u/notch-apple/releases)
 
@@ -18,14 +18,24 @@ The menu-bar icon opens Settings and Spotify. **Keep island open** pins the pane
 
 ## What is here
 
-- **Music:** artwork, playback progress, configurable controls, subtle playback bars and a gold/purple theme. The bars animate with playback; they do not sample your audio or microphone. Spotify's favourite action is not supported.
+- **Music:** artwork, playback progress, configurable controls and subtle playback bars. The bars animate with playback; they do not sample your audio or microphone. Spotify's favourite action is not supported.
 - **Spotify library:** click the artwork or browse button to open a native mini browser for saved Albums, Liked Songs and Playlists. Search Songs or Albums, open an album or playlist's tracks, and play a song or the whole collection. Previous page and Next page browse bounded pages. This covers the core music library; Spotify remains the playback app, running hidden in the background. Song and collection selection use Spotify's [playback API](https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback), with this Mac explicitly targeted. They do not open a Spotify link or window. Selecting a song shows a loading indicator while Spotify starts it; the current song turns green and its row switches between Pause and Resume. Playback checks the actual song and Mac device before reporting success. No WebView or embedded web player is used.
 - **Focus timer:** drag a circular dial or type exact minutes and seconds, from 1 second to 12 hours. Pause, resume or end the session. It accounts for sleep and resets when the app quits. It does not block apps or websites.
 - **Upcoming calendar:** the day, date and next two events from selected macOS calendars. To include Google Calendar, add your chosen Google account in **macOS Calendar → Add Account**, then use **Settings → Calendar → Connect Calendar** and select its calendars. This uses the macOS Calendar bridge, with no separate Google app connection or Gmail message access.
 - **Shelf:** stage files and links, then open, drag out or share them. Dropped photos stay on Shelf and automatically copy as images, ready for **Command-V**. Right-click a photo and choose **Copy** to copy it again. **Clear All** empties Shelf and removes app-owned temporary copies, keeping original files and the copied image. Add files from Finder or use **Add files…**. Pasting onto a nearby iPhone uses [Apple's Universal Clipboard](https://support.apple.com/en-us/102430), with the same Apple Account, Wi-Fi, Bluetooth and Handoff enabled on both devices.
-- **Menu-bar space:** the compact panel stays attached to the top edge using the original menu-overlay window level. There is one Home/Shelf navigation, with no duplicate Shelf shortcut. Version 0.2.1 fixes the downward shift and broken hover introduced in 0.2.0.
+- **Agents:** each Claude Code and Codex session on this Mac, with its project and whether it is running, finished or waiting for you. Click one to bring its app forward. A still violet mark appears in the closed notch while one waits. Needs [hooks](#connect-coding-agents).
+- **Recents:** recently copied text, links and images, and the last five apps you quit. Click to copy or reopen. Clipboard history is off until you turn it on. It stays in memory, holds at most 25 items or 40 MB, and skips files, anything copied on another device, and items that password managers mark as private.
+- **Menu-bar space:** the compact panel stays attached to the top edge using the original menu-overlay window level. There is one tab row, with no duplicate Shelf shortcut. Version 0.2.1 fixes the downward shift and broken hover introduced in 0.2.0.
 
-Appearance settings can turn off the theme, new recurring animations or the focus row. Calendar, mirror and system HUD access are optional and requested when used. The new music and idle-companion animations respect Reduce Motion.
+Appearance settings choose the theme (midnight violet, enchanted gold or the macOS accent) and can turn off new recurring animations or the focus row. Calendar, mirror and system HUD access are optional and requested when used. The new music and idle-companion animations respect Reduce Motion.
+
+## Connect coding agents
+
+1. Open **Settings → Agents** and choose **Copy hooks for Claude Code** or **Copy hooks for Codex**.
+2. Merge the copied text into the `hooks` section of `~/.claude/settings.json`, or into `~/.codex/hooks.json`. Back the file up first. Notch Apple never edits either file.
+3. Codex skips new hooks until you review and trust them with `/hooks` or in its settings.
+
+The hook is a short script, [agent-hook](boringNotch/agent-hook). It sends the session ID, status, project folder name, host app and process ID to a socket that only your user account can open. It does not send or store prompts, commands or file contents. It runs in the background, and stops at once when Notch Apple is not running. Clicking a session brings its app forward, not the exact window or tab. Notch Apple does not approve or deny agent requests.
 
 ## Connect the Spotify library
 
@@ -47,6 +57,8 @@ Release builds use size optimisation. Artwork is downsampled before display; ave
 
 Spotify library metadata is fetched one page at a time: up to 20 albums or playlists, 50 collection tracks, or 10 search results. Previous/Next offsets and API totals control paging; the browser replaces the current page instead of accumulating the whole library. Paging controls appear only for longer collections and show the current range.
 
+Clipboard history and agent status are kept in memory only and are gone when the app quits.
+
 There is no analytics service or account server. Spotify library requests go to Spotify; remote artwork is fetched from its source. Optional lyrics lookup sends the track/artist to a lyrics provider only when enabled. Calendar events are read locally through EventKit. Its scheduled event-boundary refresh runs only while the island is open and is cancelled when closed. Notch Apple stores no separate Google credentials. The inherited system HUD helper needs accessibility access for that feature. Ad-hoc preview builds retain the app sandbox and hardened runtime, with a library-validation exception for their bundled ad-hoc frameworks. Developer ID distribution should sign dependencies with one team instead. Public release assets include licence notices and matching source through each GitHub tag.
 
 ## Build and check
@@ -57,11 +69,20 @@ Use Xcode 26 or later. The upstream build instructions require macOS 15.6 or lat
 ./scripts/test.sh
 ./scripts/test-artwork.sh
 ./scripts/test-shelf.sh
+./scripts/test-agents.sh
+./scripts/test-recents.sh
 ./scripts/test-spotify-library.sh
 ./scripts/test-spotify-playback.sh
 python3 Tests/check-upcoming-calendar.py
 ./scripts/build-local.sh
 open "build/Build/Products/Release/Notch Apple.app"
+```
+
+Without Xcode, the Command Line Tools can build a local Apple-silicon copy. Releases still need Xcode:
+
+```sh
+./scripts/build-without-xcode.py
+open "build/clt/Notch Apple.app"
 ```
 
 The first build resolves Swift packages. Set `NOTCH_APPLE_BUILD_DIR` to reuse another build cache. Source directories and Xcode targets retain upstream names to keep merges manageable. The icon's source and prompt are in [design/icon-provenance.md](design/icon-provenance.md).

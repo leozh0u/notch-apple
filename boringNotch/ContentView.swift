@@ -35,6 +35,15 @@ struct ContentView: View {
 
     @Default(.showNotHumanFace) var showNotHumanFace
 
+    @ObservedObject private var agents = AgentMonitor.shared
+    @Default(.agentCue) private var agentCue
+    // Read through vm.displayedView; observed here so switching a tab off redraws the open notch.
+    @Default(.boringShelf) private var shelfEnabled
+    @Default(.agentPanel) private var agentPanel
+    @Default(.recentsPanel) private var recentsPanel
+
+    private var waitingAgents: Int { agentCue ? agents.list.waiting.count : 0 }
+
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
 
@@ -69,7 +78,7 @@ struct ContentView: View {
         {
             chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
         } else if !coordinator.expandingView.show && vm.notchState == .closed
-            && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace]
+            && (waitingAgents > 0 || (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace])
             && !vm.hideOnClosed
         {
             chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
@@ -288,7 +297,7 @@ struct ContentView: View {
                       } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music) && vm.notchState == .closed && (musicManager.isPlaying || !musicManager.isPlayerIdle) && coordinator.musicLiveActivityEnabled && !vm.hideOnClosed {
                           MusicLiveActivity()
                               .frame(alignment: .center)
-                      } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed  {
+                      } else if !coordinator.expandingView.show && vm.notchState == .closed && (waitingAgents > 0 || (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace]) && !vm.hideOnClosed  {
                           BoringFaceAnimation()
                        } else if vm.notchState == .open {
                            BoringHeader().frame(height: 28)
@@ -346,6 +355,10 @@ struct ContentView: View {
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
                         ShelfView()
+                    case .agents:
+                        AgentsView()
+                    case .recents:
+                        RecentsView()
                     }
                 }
                 .transition(
@@ -377,7 +390,11 @@ struct ContentView: View {
                 Rectangle()
                     .fill(.black)
                     .frame(width: vm.closedNotchSize.width - 20)
-                MinimalFaceFeatures()
+                if waitingAgents > 0 {
+                    AgentCue(count: waitingAgents, size: max(0, vm.effectiveClosedNotchHeight - 12))
+                } else {
+                    MinimalFaceFeatures()
+                }
             }
         }.frame(
             height: vm.effectiveClosedNotchHeight,
@@ -449,7 +466,9 @@ struct ContentView: View {
                 )
 
             HStack {
-                if useMusicVisualizer {
+                if waitingAgents > 0 {
+                    AgentCue(count: waitingAgents, size: max(0, vm.effectiveClosedNotchHeight - 12))
+                } else if useMusicVisualizer {
                     Rectangle()
                         .fill(
                             Defaults[.coloredSpectrogram]

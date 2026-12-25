@@ -16,7 +16,7 @@ struct BoringHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if (!tvm.isEmpty || coordinator.alwaysShowTabs || vm.displayedView == .shelf) && Defaults[.boringShelf] {
+                if (coordinator.alwaysShowTabs || !tvm.isEmpty || vm.displayedView != .home) && tabs.contains(where: { $0.view != .home && vm.isAvailable($0.view) }) {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()

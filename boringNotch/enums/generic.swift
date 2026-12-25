@@ -27,6 +27,14 @@ public enum NotchState {
 public enum NotchViews: String {
     case home
     case shelf
+    case agents
+    case recents
+}
+
+enum NotchTheme: String, CaseIterable, Defaults.Serializable {
+    case midnight = "Midnight violet"
+    case enchanted = "Enchanted gold"
+    case system = "macOS accent"
 }
 
 enum SettingsEnum {

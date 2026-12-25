@@ -51,6 +51,12 @@ struct SettingsView: View {
                 NavigationLink(value: "Shelf") {
                     Label("Shelf", systemImage: "books.vertical")
                 }
+                NavigationLink(value: "Agents") {
+                    Label("Agents", systemImage: "sparkles")
+                }
+                NavigationLink(value: "Recents") {
+                    Label("Recents", systemImage: "clock.arrow.circlepath")
+                }
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
@@ -85,6 +91,10 @@ struct SettingsView: View {
                     Charge()
                 case "Shelf":
                     Shelf()
+                case "Agents":
+                    AgentSettings()
+                case "Recents":
+                    RecentsSettings()
                 case "Shortcuts":
                     Shortcuts()
                 case "Extensions":
@@ -1206,6 +1216,7 @@ struct Shelf: View {
 
 struct Appearance: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
+    @Default(.notchTheme) private var notchTheme
     @Default(.mirrorShape) var mirrorShape
     @Default(.sliderColor) var sliderColor
     @Default(.useMusicVisualizer) var useMusicVisualizer
@@ -1222,7 +1233,9 @@ struct Appearance: View {
     var body: some View {
         Form {
             Section("Notch Apple") {
-                Defaults.Toggle("Enchanted golden apple theme", key: .enchantedTheme)
+                Picker("Theme", selection: $notchTheme) {
+                    ForEach(NotchTheme.allCases, id: \.self) { Text($0.rawValue) }
+                }
                 Defaults.Toggle("Gentle music animation", key: .gentleMotion)
                 Defaults.Toggle("Focus timer and quick controls", key: .showFocusControls)
                 Text("Music animation follows macOS Reduce Motion. The timer resets when you quit.")

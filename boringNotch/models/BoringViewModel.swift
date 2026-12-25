@@ -26,10 +26,21 @@ class BoringViewModel: NSObject, ObservableObject {
     @Published private(set) var isShowingShelfForDrag = false
     private var shelfPreviewEndTask: Task<Void, Never>?
     @Default(.boringShelf) private var shelfEnabled
+    @Default(.agentPanel) private var agentsEnabled
+    @Default(.recentsPanel) private var recentsEnabled
 
     var displayedView: NotchViews {
-        guard shelfEnabled else { return .home }
-        return isShowingShelfForDrag ? .shelf : coordinator.currentView
+        if isShowingShelfForDrag && shelfEnabled { return .shelf }
+        return isAvailable(coordinator.currentView) ? coordinator.currentView : .home
+    }
+
+    func isAvailable(_ view: NotchViews) -> Bool {
+        switch view {
+        case .home: true
+        case .shelf: shelfEnabled
+        case .agents: agentsEnabled
+        case .recents: recentsEnabled
+        }
     }
     var cancellables: Set<AnyCancellable> = []
     
