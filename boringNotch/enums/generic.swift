@@ -29,6 +29,12 @@ public enum NotchViews: String {
     case shelf
 }
 
+enum NotchTheme: String, CaseIterable, Defaults.Serializable {
+    case midnight = "Midnight violet"
+    case enchanted = "Enchanted gold"
+    case system = "macOS accent"
+}
+
 enum SettingsEnum {
     case general
     case about
