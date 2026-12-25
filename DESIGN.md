@@ -5,6 +5,8 @@ colors:
   notch-black: "#000000"
   control-white: "#ffffff"
   apple-gold: "color(srgb 1 0.79 0.31)"
+  notch-violet: "color(srgb 0.69 0.58 1)"
+  notch-cyan: "color(srgb 0.42 0.85 0.95)"
 ---
 
 # Notch Apple design
@@ -21,7 +23,9 @@ This extends Boring Notch's existing interface. Personal development comes first
 
 - Use `notch-black` for the outer notch surface and its top seam, and `control-white` for primary music text, the play button and playback bars.
 - Keep secondary text and utility controls in native `.secondary` or `.gray`. Settings uses `NSColor.windowBackgroundColor` and standard macOS selection and control colours. Preserve these adaptive values rather than copying screenshot colours.
-- Use `apple-gold` sparingly for the enchanted theme's effective accent, including the focus dial and selected shuffle control. Preserve the custom accent override and native accent when that theme is disabled. Keep the golden apple icon's colour local to the identity.
+- Midnight violet is the default theme: `notch-violet` is the effective accent, including the focus dial and selected shuffle control. `apple-gold` takes its place in the enchanted theme only. Preserve the custom accent override and the native accent theme.
+- In Agents and Recents, violet means an agent is waiting for the user, and cyan means running or a link. Always pair them with a symbol and a word. Use neither for decoration.
+- Keep the golden apple icon's colour local to the identity.
 - Album-art tinting remains configurable. The artist and time labels use the existing minimum-brightness adjustment (factor 0.6); selected repeat controls and an artwork-coloured slider use factor 0.8.
 - The completed focus timer uses native `.green` and a checkmark. Its text changes to `Done`, so colour is not the only completion cue.
 
@@ -35,7 +39,7 @@ The focus footer uses system medium type (11 pt). Its duration control uses mono
 
 The nominal expanded notch is 640 by 235 pt. The window reserves 20 pt below for shadow. The original `NotchShape` attaches directly to the screen's top edge, without a top spacer, gap, stem or cutout. Closed geometry comes from the selected screen's camera areas, safe-area inset and notch-height settings; do not replace it with one universal size.
 
-Keep one Home/Shelf tab row in the header. Music and optional Calendar/camera content share the upper area. The Home stack leaves 12 pt between this content and the focus-only footer. The footer contains the Focus label, duration dial button, Start/Pause and End/Reset. It uses 8 pt between items, 5 pt horizontal inset and 8 pt top inset. Calendar and Shelf shortcuts do not repeat in this footer. The battery indicator is off by default; it remains available as an optional setting. Preserve user-configurable music slots.
+Keep one tab row in the header: Home, Shelf, Agents and Recents, each hidden when its feature is off. Music and optional Calendar/camera content share the upper area. The Home stack leaves 12 pt between this content and the focus-only footer. The footer contains the Focus label, duration dial button, Start/Pause and End/Reset. It uses 8 pt between items, 5 pt horizontal inset and 8 pt top inset. Calendar and Shelf shortcuts do not repeat in this footer. The battery indicator is off by default; it remains available as an optional setting. Preserve user-configurable music slots.
 
 The Spotify browser replaces the Home content inside the same shell. Hide the focus footer while browsing, and keep the outer Home/Shelf navigation unchanged. Return to the player through Now Playing.
 
@@ -81,6 +85,12 @@ Starting focus closes the editor, unpins the island and requests that it close. 
 
 Keep AirDrop on the left and the persistent Shelf drop area on the right. The empty area explains that photos copy automatically. Successful photo imports keep their Shelf items and write native image bytes to the clipboard, with the last copy result in the footer. Add files remains available; Clear All appears when there are items or an import in progress. Clear All removes Shelf references and owned temporary files, clears selection and closes Quick Look, while preserving originals and the clipboard. An in-progress import cannot repopulate the cleared Shelf. Right-click Copy copies retained photos again. The panel's shape, dimensions and placement stay unchanged.
 
+### Agents and Recents
+
+Both fill the area below the header with plain rows on black: 30 pt for agents, 28 pt for copied items and quit apps, 8 pt corner radius, and white at 0.08 opacity on hover only. Text is 12 pt medium. Agents waiting for the user sort first. Recents puts the clipboard on the left and recently quit apps in a 172 pt column on the right, separated by the same 0.12-white hairline as the focus footer.
+
+While an agent waits, the closed notch replaces the playback bars with one still violet mark, or a count when several wait. Artwork stays on the left. The mark never pulses, and opening the notch is always the user's choice.
+
 ### Optional Calendar
 
 Calendar is off by default until the user chooses setup in Settings. Connect Calendar requests macOS Calendar access and enables upcoming events after full access is granted. Google accounts connect through macOS Calendar's Add Account flow. The optional upcoming-event area belongs beside music, with no Calendar shortcut in the focus footer.
@@ -102,7 +112,7 @@ Retain the inherited opening spring (response 0.42, damping fraction 0.8), closi
 - Do preserve pure black around the physical notch and keep album colour local to content.
 - Do retain music as the strongest content and the white circular play button as its primary action.
 - Do keep the focus controls compact and stable as their state changes.
-- Do keep one Home/Shelf navigation row, the focus-only footer and optional Calendar setup in Settings.
+- Do keep one navigation row, the focus-only footer and optional Calendar setup in Settings.
 - Do preserve native settings, provider support, feature permissions and upstream attribution.
 - Don't add a border, coloured outline or decorative glow around the outer notch.
 - Don't detach the notch from the screen edge or add a gap, stem, cutout or top spacer.
