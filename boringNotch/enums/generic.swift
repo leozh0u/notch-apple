@@ -28,6 +28,7 @@ public enum NotchViews: String {
     case home
     case shelf
     case agents
+    case recents
 }
 
 enum NotchTheme: String, CaseIterable, Defaults.Serializable {

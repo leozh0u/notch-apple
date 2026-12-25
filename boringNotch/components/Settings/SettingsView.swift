@@ -54,6 +54,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Agents") {
                     Label("Agents", systemImage: "sparkles")
                 }
+                NavigationLink(value: "Recents") {
+                    Label("Recents", systemImage: "clock.arrow.circlepath")
+                }
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
@@ -90,6 +93,8 @@ struct SettingsView: View {
                     Shelf()
                 case "Agents":
                     AgentSettings()
+                case "Recents":
+                    RecentsSettings()
                 case "Shortcuts":
                     Shortcuts()
                 case "Extensions":

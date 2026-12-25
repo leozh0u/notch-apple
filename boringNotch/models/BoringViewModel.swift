@@ -27,6 +27,7 @@ class BoringViewModel: NSObject, ObservableObject {
     private var shelfPreviewEndTask: Task<Void, Never>?
     @Default(.boringShelf) private var shelfEnabled
     @Default(.agentPanel) private var agentsEnabled
+    @Default(.recentsPanel) private var recentsEnabled
 
     var displayedView: NotchViews {
         if isShowingShelfForDrag && shelfEnabled { return .shelf }
@@ -38,6 +39,7 @@ class BoringViewModel: NSObject, ObservableObject {
         case .home: true
         case .shelf: shelfEnabled
         case .agents: agentsEnabled
+        case .recents: recentsEnabled
         }
     }
     var cancellables: Set<AnyCancellable> = []
