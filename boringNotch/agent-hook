@@ -1,0 +1,73 @@
+#!/bin/zsh -f
+# Notch Apple, 25 December 2026. GPL-3.0.
+# Usage: agent-hook claude|codex    (the agent sends its hook JSON on standard input)
+#
+# Tells Notch Apple that a session is running, waiting, finished or closed. It sends the session id, the
+# project folder's name, the host app and the process id. It never sends or stores prompts, commands or files.
+# It prints nothing and always exits 0, so it cannot change what the agent does.
+exec 2>/dev/null
+export LC_ALL=C  # Work in bytes: faster on large input, and accented names pass through untouched.
+socket="${NOTCH_APPLE_SOCKET:-$HOME/Library/Application Support/Notch Apple/agents.sock}"
+[[ -S $socket && ( $1 == claude || $1 == codex ) ]] || exit 0
+
+zmodload zsh/datetime zsh/net/socket zsh/system || exit 0
+time=$EPOCHREALTIME
+# Refused straight away when the app is not running.
+zsocket "$socket" || exit 0
+connection=$REPLY
+
+# Never outlive this, whatever happens below.
+TMOUT=2
+TRAPALRM() { exit 0 }
+
+input=
+while sysread -s 1048576 -t 1 chunk; do input+=$chunk; (( $#input > 8000000 )) && exit 0; done
+get() { REPLY=$(print -rn -- "$input" | /usr/bin/plutil -extract "$1" raw -o - -) || REPLY= }
+
+get hook_event_name; event=$REPLY
+case $event in
+    SessionStart) kind=started ;;
+    Stop|StopFailure|Interrupt) kind=finished ;;
+    UserPromptSubmit|PreToolUse|PostToolUse|PostToolUseFailure|PermissionDenied) kind=running ;;
+    PermissionRequest|Elicitation) kind=waiting ;;
+    Notification)
+        get notification_type
+        [[ $REPLY == (permission_prompt|elicitation_dialog) ]] || exit 0
+        kind=waiting ;;
+    SessionEnd) kind=ended ;;
+    *) exit 0 ;;
+esac
+# These tools exist to ask the user something, so the session waits until they finish.
+if [[ $event == PreToolUse ]]; then
+    get tool_name
+    [[ $REPLY == (AskUserQuestion|ExitPlanMode) ]] && kind=waiting
+fi
+
+get session_id; session=${REPLY//[^A-Za-z0-9._-]/}
+[[ -n $session ]] || exit 0
+get agent_id; nested=false; [[ -n $REPLY ]] && nested=true
+get cwd; folder=${CLAUDE_PROJECT_DIR:-$REPLY}
+[[ $1 == codex ]] && folder=$REPLY
+# Name a worktree after its repository's folder, and drop anything that could break the JSON.
+project=${${folder%%/.claude/worktrees/*}:t}
+project=${project//[[:cntrl:]\"\\]/}
+app=${${__CFBundleIdentifier:-}//[^A-Za-z0-9.-]/}
+
+# Claude Code gives its own process id. For Codex, walk up to it, because the parent can be a short-lived shell.
+pid=${CLAUDE_PID//[^0-9]/}
+[[ $1 == claude ]] || pid=
+if [[ -z $pid ]]; then
+typeset -A parent name
+while read -r p pp c; do parent[$p]=$pp; name[$p]=${c:t}; done < <(/bin/ps -axo pid=,ppid=,comm=)
+p=$PPID
+for _ in {1..6}; do
+    [[ ${name[$p]} == (claude|codex)* ]] && { pid=$p; break }
+    p=${parent[$p]:-0}
+done
+fi
+
+line="{\"agent\":\"$1\",\"session\":\"$session\",\"kind\":\"$kind\",\"time\":$time,\"project\":\"$project\",\"nested\":$nested"
+[[ -n $app ]] && line+=",\"app\":\"$app\""
+[[ -n $pid ]] && line+=",\"pid\":$pid"
+print -r -u $connection -- "$line}"
+exit 0

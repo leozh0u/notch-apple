@@ -459,6 +459,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         setupDragDetectors()
+        AgentMonitor.shared.start()
 
         if coordinator.firstLaunch {
             DispatchQueue.main.async {

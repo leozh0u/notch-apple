@@ -146,6 +146,23 @@ final class XPCHelperClient: NSObject {
         }
     }
     
+    // MARK: - Agent hooks
+
+    nonisolated func openAgentSocket() async -> FileHandle? {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.openAgentSocket { handle in
+                    continuation.resume(returning: handle)
+                }
+            }
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: - Keyboard Brightness
     
     nonisolated func isKeyboardBrightnessAvailable() async -> Bool {
