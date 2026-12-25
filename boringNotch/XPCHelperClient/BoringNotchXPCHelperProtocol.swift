@@ -20,5 +20,7 @@ import Foundation
     func isScreenBrightnessAvailable(with reply: @escaping (Bool) -> Void)
     func currentScreenBrightness(with reply: @escaping (NSNumber?) -> Void)
     func setScreenBrightness(_ value: Float, with reply: @escaping (Bool) -> Void)
+    // Listening socket for agent hooks (the sandboxed app cannot create it)
+    func openAgentSocket(with reply: @escaping (FileHandle?) -> Void)
 }
 

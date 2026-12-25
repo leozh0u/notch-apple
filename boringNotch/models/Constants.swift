@@ -100,6 +100,10 @@ extension Defaults.Keys {
     static let gentleMotion = Key<Bool>("gentleMotion", default: true)
     static let showFocusControls = Key<Bool>("showFocusControls", default: true)
 
+    // MARK: Agents
+    static let agentPanel = Key<Bool>("agentPanel", default: true)
+    static let agentCue = Key<Bool>("agentCue", default: true)
+
     // MARK: Appearance
     static let showEmojis = Key<Bool>("showEmojis", default: false)
     //static let alwaysShowTabs = Key<Bool>("alwaysShowTabs", default: true)
