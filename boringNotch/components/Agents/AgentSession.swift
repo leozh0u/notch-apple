@@ -4,7 +4,11 @@ import Foundation
 /// One line of JSON sent by the bundled agent-hook. It carries status and names only, never prompts,
 /// commands or file contents.
 struct AgentEvent: Decodable, Equatable {
-    enum Kind: String, Decodable { case started, running, waiting, finished, ended }
+    enum Kind: String, Decodable {
+        case started, running, waiting, finished, ended
+        /// Someone in the session still waits, but the agent does not say who.
+        case reminder
+    }
 
     let agent: AgentSession.Agent
     let session: String
@@ -13,17 +17,17 @@ struct AgentEvent: Decodable, Equatable {
     var project = ""
     var app: String?
     var pid: Int32?
-    /// True when a subagent inside the session caused the event.
-    var nested = false
+    /// The subagent inside the session that caused the event, if it was not the main agent.
+    var subagent: String?
 
     static let maximumLength = 4_096
 
-    private enum CodingKeys: String, CodingKey { case agent, session, kind, time, project, app, pid, nested }
+    private enum CodingKeys: String, CodingKey { case agent, session, kind, time, project, app, pid, subagent }
 
     init(agent: AgentSession.Agent, session: String, kind: Kind, time: TimeInterval, project: String = "",
-         app: String? = nil, pid: Int32? = nil, nested: Bool = false) {
+         app: String? = nil, pid: Int32? = nil, subagent: String? = nil) {
         (self.agent, self.session, self.kind, self.time) = (agent, session, kind, time)
-        (self.project, self.app, self.pid, self.nested) = (project, app, pid, nested)
+        (self.project, self.app, self.pid, self.subagent) = (project, app, pid, subagent)
     }
 
     init(from decoder: Decoder) throws {
@@ -35,7 +39,7 @@ struct AgentEvent: Decodable, Equatable {
         project = try values.decodeIfPresent(String.self, forKey: .project) ?? ""
         app = try values.decodeIfPresent(String.self, forKey: .app)
         pid = try values.decodeIfPresent(Int32.self, forKey: .pid)
-        nested = try values.decodeIfPresent(Bool.self, forKey: .nested) ?? false
+        subagent = try values.decodeIfPresent(String.self, forKey: .subagent)
     }
 
     init?(line: Data) {
@@ -61,6 +65,8 @@ struct AgentSession: Identifiable, Equatable {
     /// When the current status began.
     var since: Date
     var lastEvent: TimeInterval
+    /// Who waits for the user: subagent ids, or an empty string for the main agent. Empty after a reminder.
+    var waiters: Set<String> = []
 
     var id: String { "\(agent.rawValue):\(session)" }
 }
@@ -85,7 +91,7 @@ struct AgentSessionList: Equatable {
         let index = sessions.firstIndex { $0.id == id }
 
         if event.kind == .ended {
-            guard !event.nested else { return }
+            guard event.subagent == nil else { return }
             ended[id] = time
             if let index { sessions.remove(at: index) }
             return
@@ -98,7 +104,7 @@ struct AgentSessionList: Equatable {
         // An agent sends this beside its first prompt, in either order, and again when it compacts
         // mid-turn. So it adds a session but never changes one, and never outranks a real status.
         if event.kind == .started {
-            guard index == nil, !event.nested else { return }
+            guard index == nil, event.subagent == nil else { return }
             sessions.append(AgentSession(agent: event.agent, session: event.session, project: event.project,
                                          status: .finished, app: event.app, pid: event.pid, since: now, lastEvent: time - 5))
             sort()
@@ -106,14 +112,15 @@ struct AgentSessionList: Equatable {
         }
 
         let status: AgentSession.Status = switch event.kind {
-        case .waiting: .waiting
+        case .waiting, .reminder: .waiting
         case .running: .running
         default: .finished
         }
         guard let index else {
-            guard !event.nested || status == .waiting else { return }
+            guard event.subagent == nil || status == .waiting else { return }
             sessions.append(AgentSession(agent: event.agent, session: event.session, project: event.project,
-                                         status: status, app: event.app, pid: event.pid, since: now, lastEvent: time))
+                                         status: status, app: event.app, pid: event.pid, since: now, lastEvent: time,
+                                         waiters: event.kind == .waiting ? [event.subagent ?? ""] : []))
             sort()
             return
         }
@@ -124,7 +131,16 @@ struct AgentSessionList: Equatable {
         if let app = event.app { sessions[index].app = app }
         if let pid = event.pid { sessions[index].pid = pid }
         // A subagent can ask a question or get its answer, but it does not start or finish the session.
-        if event.nested && (status == .finished || status == .running && sessions[index].status != .waiting) { return }
+        if event.subagent != nil && (status == .finished || status == .running && sessions[index].status != .waiting) { return }
+        switch event.kind {
+        case .waiting: sessions[index].waiters.insert(event.subagent ?? "")
+        case .running where !sessions[index].waiters.isEmpty:
+            // Only the agent that asked can show that its question was answered.
+            sessions[index].waiters.remove(event.subagent ?? "")
+            guard sessions[index].waiters.isEmpty else { return }
+        case .finished: sessions[index].waiters = []
+        default: break
+        }
         if sessions[index].status != status {
             sessions[index].status = status
             sessions[index].since = now
