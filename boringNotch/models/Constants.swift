@@ -94,7 +94,11 @@ extension Defaults.Keys {
     static let showOnLockScreen = Key<Bool>("showOnLockScreen", default: false)
     static let hideFromScreenRecording = Key<Bool>("hideFromScreenRecording", default: false)
     
-    static let notchTheme = Key<NotchTheme>("notchTheme", default: .midnight)
+    static let notchTheme = Key<NotchTheme>(
+        "notchTheme",
+        // The gold theme was once a single switch. Keep the macOS accent for anyone who had turned it off.
+        default: UserDefaults.standard.object(forKey: "enchantedTheme") as? Bool == false ? .system : .midnight
+    )
     static let openSpotifyOnPlay = Key<Bool>("openSpotifyOnPlay", default: true)
     static let launchSpotifyOnStartup = Key<Bool>("launchSpotifyOnStartup", default: false)
     static let gentleMotion = Key<Bool>("gentleMotion", default: true)
