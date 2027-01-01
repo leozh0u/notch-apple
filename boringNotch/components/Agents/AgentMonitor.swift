@@ -1,5 +1,6 @@
 // Notch Apple additions, 25 December 2026. GPL-3.0.
 import AppKit
+import Combine
 import Defaults
 
 @MainActor
@@ -12,6 +13,7 @@ final class AgentMonitor: ObservableObject {
 
     private var listener: AgentListener?
     private var task: Task<Void, Never>?
+    private var copies: AnyCancellable?
 
     func start() {
         guard task == nil else { return }
@@ -21,6 +23,19 @@ final class AgentMonitor: ObservableObject {
                 if enabled { await self.listen() } else { self.stopListening() }
             }
         }
+        // A second copy of the app takes the socket over, so open it again once this is the only copy.
+        copies = NSWorkspace.shared.publisher(for: \.runningApplications)
+            .map { apps in apps.count { $0.bundleIdentifier == Bundle.main.bundleIdentifier } }
+            .removeDuplicates()
+            .dropFirst()
+            .filter { $0 == 1 }
+            .sink { _ in
+                Task { @MainActor in
+                    guard Defaults[.agentPanel] else { return }
+                    AgentMonitor.shared.listener = nil
+                    await AgentMonitor.shared.listen()
+                }
+            }
         Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))

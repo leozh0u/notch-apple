@@ -23,7 +23,7 @@ struct AgentSettings: View {
             } header: {
                 Text("Hooks")
             } footer: {
-                Text("Add the copied text to ~/.claude/settings.json or ~/.codex/hooks.json yourself. Notch Apple never edits those files. The hooks tell this app a session's status, ID, project folder name, host app and process ID. They never send prompts, commands or files, and nothing leaves this Mac.")
+                Text("Add the copied text to ~/.claude/settings.json or ~/.codex/hooks.json yourself. Notch Apple never edits those files. The hooks tell this app a session's status, ID, subagent ID, project folder name, host app and process ID. They never send prompts, commands or files, and nothing leaves this Mac.")
                     .foregroundStyle(.secondary)
             }
         }

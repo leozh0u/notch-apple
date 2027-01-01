@@ -10,21 +10,29 @@ export LC_ALL=C  # Work in bytes: faster on large input, and accented names pass
 socket="${NOTCH_APPLE_SOCKET:-$HOME/Library/Application Support/Notch Apple/agents.sock}"
 [[ -S $socket && ( $1 == claude || $1 == codex ) ]] || exit 0
 
+# The app can close the connection first. That must not end this script with an error.
+trap '' PIPE
 zmodload zsh/datetime zsh/net/socket zsh/system || exit 0
 time=$EPOCHREALTIME
-# Refused straight away when the app is not running.
+# Refused straight away when the app is not running. The app drops a connection that stays silent, so the
+# real one opens at the end.
 zsocket "$socket" || exit 0
-connection=$REPLY
-
-# Never outlive this, whatever happens below.
-TMOUT=2
-TRAPALRM() { exit 0 }
+exec {REPLY}>&-
 
 input=
-while sysread -s 1048576 -t 1 chunk; do input+=$chunk; (( $#input > 8000000 )) && exit 0; done
+while sysread -s 1048576 -t 1 chunk; do
+    input+=$chunk
+    (( $#input > 8000000 || EPOCHREALTIME - time > 2 )) && exit 0
+done
 get() { REPLY=$(print -rn -- "$input" | /usr/bin/plutil -extract "$1" raw -o - -) || REPLY= }
 
-get hook_event_name; event=$REPLY
+get hook_event_name
+if [[ -z $REPLY ]]; then
+    # plutil refuses null characters and half emoji, which tool output can hold. Put spaces there and try again.
+    input=$(print -rn -- "$input" | /usr/bin/sed -E 's/\\u(0000|[dD][89a-fA-F][0-9a-fA-F]{2})/\\u0020/g')
+    get hook_event_name
+fi
+event=$REPLY
 case $event in
     SessionStart) kind=started ;;
     Stop|StopFailure|Interrupt) kind=finished ;;
@@ -33,7 +41,7 @@ case $event in
     Notification)
         get notification_type
         [[ $REPLY == (permission_prompt|elicitation_dialog) ]] || exit 0
-        kind=waiting ;;
+        kind=reminder ;;  # It does not say which agent waits.
     SessionEnd) kind=ended ;;
     *) exit 0 ;;
 esac
@@ -45,7 +53,7 @@ fi
 
 get session_id; session=${REPLY//[^A-Za-z0-9._-]/}
 [[ -n $session ]] || exit 0
-get agent_id; nested=false; [[ -n $REPLY ]] && nested=true
+get agent_id; subagent=${REPLY//[^A-Za-z0-9._-]/}
 get cwd; folder=${CLAUDE_PROJECT_DIR:-$REPLY}
 [[ $1 == codex ]] && folder=$REPLY
 # Name a worktree after its repository's folder, and drop anything that could break the JSON.
@@ -66,8 +74,9 @@ for _ in {1..6}; do
 done
 fi
 
-line="{\"agent\":\"$1\",\"session\":\"$session\",\"kind\":\"$kind\",\"time\":$time,\"project\":\"$project\",\"nested\":$nested"
+line="{\"agent\":\"$1\",\"session\":\"$session\",\"kind\":\"$kind\",\"time\":$time,\"project\":\"$project\""
+[[ -n $subagent ]] && line+=",\"subagent\":\"$subagent\""
 [[ -n $app ]] && line+=",\"app\":\"$app\""
 [[ -n $pid ]] && line+=",\"pid\":$pid"
-print -r -u $connection -- "$line}"
+zsocket "$socket" && print -r -u $REPLY -- "$line}"
 exit 0
