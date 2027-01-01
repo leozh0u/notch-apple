@@ -4,7 +4,8 @@ import AppKit
 struct ClipboardEntry: Identifiable, Equatable {
     enum Content: Equatable {
         case text(String)
-        case link(URL)
+        /// The copied text itself, because a URL value would re-encode some characters.
+        case link(String)
         /// Original pasteboard data and its type, so copying again gives back the same image.
         case image(Data, NSPasteboard.PasteboardType)
     }
@@ -15,8 +16,7 @@ struct ClipboardEntry: Identifiable, Equatable {
 
     var byteCount: Int {
         switch content {
-        case .text(let text): text.utf8.count
-        case .link(let url): url.absoluteString.utf8.count
+        case .text(let text), .link(let text): text.utf8.count
         case .image(let data, _): data.count
         }
     }
@@ -92,14 +92,13 @@ enum ClipboardReader {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count <= 2_048, !trimmed.contains(where: \.isWhitespace), let url = URL(string: trimmed),
               ["http", "https"].contains(url.scheme?.lowercased()), url.host()?.isEmpty == false else { return .text(text) }
-        return .link(url)
+        return .link(text)
     }
 
     static func write(_ entry: ClipboardEntry, to pasteboard: NSPasteboard) {
         pasteboard.clearContents()
         switch entry.content {
-        case .text(let text): pasteboard.setString(text, forType: .string)
-        case .link(let url): pasteboard.setString(url.absoluteString, forType: .string)
+        case .text(let text), .link(let text): pasteboard.setString(text, forType: .string)
         case .image(let data, let type): pasteboard.setData(data, forType: type)
         }
     }

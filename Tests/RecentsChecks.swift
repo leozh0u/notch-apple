@@ -20,7 +20,9 @@ import AppKit
         history.clear()
         precondition(history.entries.isEmpty)
 
-        precondition(ClipboardReader.classify(" https://example.com/a?b=c ") == .link(URL(string: "https://example.com/a?b=c")!))
+        for link in [" https://example.com/a?b=c ", "https://example.com/{id}?q=a|b", "https://münchen.de/"] {
+            precondition(ClipboardReader.classify(link) == .link(link), "\(link) is a link, kept exactly")
+        }
         for text in ["see https://example.com", "example.com", "file:///etc/hosts", "https://", "javascript:alert(1)"] {
             precondition(ClipboardReader.classify(text) == .text(text), "\(text) is text")
         }
@@ -52,6 +54,8 @@ import AppKit
         precondition(read() == .image(image, .png), "An image copies back unchanged")
         ClipboardReader.write(ClipboardEntry(content: .text(" kept exactly \n"), date: .now), to: board)
         precondition(board.string(forType: .string) == " kept exactly \n")
+        ClipboardReader.write(ClipboardEntry(content: ClipboardReader.classify("https://example.com/{id}"), date: .now), to: board)
+        precondition(board.string(forType: .string) == "https://example.com/{id}", "A link copies back unchanged")
 
         var quits = QuitAppList()
         func app(_ id: String) -> QuitApp { QuitApp(id: id, name: id, url: URL(fileURLWithPath: "/\(id).app"), date: .now) }

@@ -118,7 +118,7 @@ private struct ClipboardRow: View {
     private var title: String {
         switch entry.content {
         case .text(let text): String(text.prefix(200)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        case .link(let url): url.absoluteString
+        case .link(let text): text.trimmingCharacters(in: .whitespacesAndNewlines)
         case .image: "Image"
         }
     }
