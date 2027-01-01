@@ -13,10 +13,19 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
+    @ObservedObject private var agents = AgentMonitor.shared
+    @ObservedObject private var recents = RecentsMonitor.shared
+
+    /// Something to open besides Home, for when the tabs are not always shown.
+    private var hasTabContent: Bool {
+        !tvm.isEmpty || !agents.list.sessions.isEmpty
+            || vm.isAvailable(.recents) && !(recents.clipboard.entries.isEmpty && recents.quitApps.apps.isEmpty)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if (coordinator.alwaysShowTabs || !tvm.isEmpty || vm.displayedView != .home) && tabs.contains(where: { $0.view != .home && vm.isAvailable($0.view) }) {
+                if (coordinator.alwaysShowTabs || hasTabContent || vm.displayedView != .home) && tabs.contains(where: { $0.view != .home && vm.isAvailable($0.view) }) {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()
