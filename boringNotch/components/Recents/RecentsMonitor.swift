@@ -17,8 +17,9 @@ final class RecentsMonitor: ObservableObject {
 
     func start() {
         guard observers.isEmpty else { return }
-        Defaults.publisher(.clipboardHistory).sink { change in
-            Task { @MainActor in RecentsMonitor.shared.setRecording(change.newValue) }
+        // Record only while the tab that shows the copies is on.
+        Defaults.publisher(keys: .clipboardHistory, .recentsPanel).sink {
+            Task { @MainActor in RecentsMonitor.shared.setRecording(Defaults[.clipboardHistory] && Defaults[.recentsPanel]) }
         }.store(in: &observers)
 
         let center = NSWorkspace.shared.notificationCenter
@@ -53,9 +54,16 @@ final class RecentsMonitor: ObservableObject {
 
     private func checkPasteboard() {
         guard timer != nil, pasteboard.changeCount != changeCount else { return }
-        changeCount = pasteboard.changeCount
+        let count = pasteboard.changeCount
+        changeCount = count
         let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        if let content = ClipboardReader.content(of: pasteboard, frontmostApp: app) { clipboard.add(content) }
+        Task {
+            // An app can write the text first and its "private" marker just after, under the same count.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard timer != nil, changeCount == count, pasteboard.changeCount == count,
+                  let content = ClipboardReader.content(of: pasteboard, frontmostApp: app) else { return }
+            clipboard.add(content)
+        }
     }
 
     func copy(_ entry: ClipboardEntry) {
